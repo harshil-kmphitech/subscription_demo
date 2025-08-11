@@ -491,6 +491,7 @@ class SubscriptionController extends GetxController {
 
     String? amount;
     String? productId;
+    String? appleReceipt;
     String? appleTransactionId;
     String? originalTransactionId;
     Loading.show();
@@ -525,11 +526,15 @@ class SubscriptionController extends GetxController {
       printAction("list[i].productId ---transactionDate--->${list[i].transactionDate}");
       printAction("list[i].productId ---transactionStateIOS--->${list[i].transactionStateIOS}");
       printAction("currentPlan?.rawPrice--->${currentPlan?.rawPrice}");
+      // printAction("list[i].productId ---transactionReceipt--->");
+      // printAction("list[i].productId ---transactionReceipt--->${list[i].transactionReceipt}");
+      // printAction("list[i].productId ---transactionReceipt--->");
 
       if (productItem.productID.trim() == list[i].productId?.trim()) {
         printAction("if if if if if if aave che");
         originalTransactionId = list[i].originalTransactionIdentifierIOS;
         appleTransactionId = list[i].transactionId ?? productItem.purchaseID ?? '';
+        appleReceipt = list[i].transactionReceipt;
         productId = productItem.productID;
         amount = currentPlan?.rawPrice.toString();
         break;
@@ -552,6 +557,7 @@ class SubscriptionController extends GetxController {
         .applePlanPurchaseApi(
       amount: amount ?? '0',
       productId: productId ?? '-',
+      appleReceipt: appleReceipt ?? '',
       appleTransactionId: appleTransactionId ?? '-',
       originalTransactionId: originalTransactionId ?? '-',
     )
@@ -637,6 +643,7 @@ class SubscriptionController extends GetxController {
     Loading.show();
 
     String? productId;
+    String? appleReceipt;
     String? appleTransactionId;
     String? originalTransactionId;
 
@@ -680,14 +687,15 @@ class SubscriptionController extends GetxController {
               printAction("list[i].productId ---condition--->${list[i].productId}");
               printAction("list[i].productId ---transactionId--->${list[i].transactionId}");
               printAction("list[i].productId ---transactionDate--->${list[i].transactionDate}");
-              // printAction("list[i].productId ---transactionReceipt--->");
-              // printAction("list[i].productId ---transactionReceipt--->${list[i].transactionReceipt}");
-              // printAction("list[i].productId ---transactionReceipt--->");
+              printAction("list[i].productId ---transactionReceipt--->");
+              printAction("list[i].productId ---transactionReceipt--->${list[i].transactionReceipt}");
+              printAction("list[i].productId ---transactionReceipt--->");
 
               if (list[i].originalTransactionIdentifierIOS != null && list[i].originalTransactionIdentifierIOS != "") {
                 printAction("----- if if if if if");
                 originalTransactionId = list[i].originalTransactionIdentifierIOS;
                 appleTransactionId = list[i].transactionId;
+                appleReceipt = list[i].transactionReceipt;
                 if (!isFromPurchase) productId = list[i].productId;
                 break;
               }
@@ -716,6 +724,7 @@ class SubscriptionController extends GetxController {
               productId: productId ?? '-',
               appleTransactionId: appleTransactionId ?? '-',
               originalTransactionId: originalTransactionId ?? '-',
+              appleReceipt: appleReceipt ?? '',
             )
                 .handler(
               null,

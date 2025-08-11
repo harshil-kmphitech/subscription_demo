@@ -105,6 +105,7 @@ class _SubscriptionService implements SubscriptionService {
   @override
   Future<AuthModel> applePlanPurchaseApi({
     required String productId,
+    required String appleReceipt,
     required String originalTransactionId,
     required String appleTransactionId,
     required String amount,
@@ -114,6 +115,7 @@ class _SubscriptionService implements SubscriptionService {
     final _headers = <String, dynamic>{};
     final _data = {
       'productId': productId,
+      'appleReceipt': appleReceipt,
       'originalTransactionId': originalTransactionId,
       'appleTransactionId': appleTransactionId,
       'amount': amount,
@@ -149,6 +151,7 @@ class _SubscriptionService implements SubscriptionService {
   Future<AuthModel> applePlanRestoreApi({
     required bool isNewUser,
     required String productId,
+    required String appleReceipt,
     required String appleTransactionId,
     required String originalTransactionId,
   }) async {
@@ -158,6 +161,7 @@ class _SubscriptionService implements SubscriptionService {
     final _data = {
       'isNewUser': isNewUser,
       'productId': productId,
+      'appleReceipt': appleReceipt,
       'appleTransactionId': appleTransactionId,
       'originalTransactionId': originalTransactionId,
     };

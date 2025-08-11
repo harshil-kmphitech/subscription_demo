@@ -30,6 +30,7 @@ abstract class SubscriptionService {
   @POST(EndPoints.inapppurchaseApplePlanPurchase)
   Future<AuthModel> applePlanPurchaseApi({
     @Field() required String productId,
+    @Field() required String appleReceipt,
     @Field() required String originalTransactionId,
     @Field() required String appleTransactionId,
     @Field() required String amount,
@@ -39,6 +40,7 @@ abstract class SubscriptionService {
   Future<AuthModel> applePlanRestoreApi({
     @Field() required bool isNewUser,
     @Field() required String productId,
+    @Field() required String appleReceipt,
     @Field() required String appleTransactionId,
     @Field() required String originalTransactionId,
   });
