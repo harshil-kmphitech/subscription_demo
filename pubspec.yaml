@@ -21,7 +21,7 @@ dependencies:
   cookie_jar: any
   injectable: ^2.5.0
   fluttertoast: any
-  in_app_purchase: any
+  in_app_purchase: 3.2.0
   dio_smart_retry: ^7.0.1
   json_annotation: ^4.9.0
   pretty_dio_logger: ^1.4.0
@@ -31,6 +31,7 @@ dependencies:
   flutter_localization: ^0.3.0
   flutter_inapp_purchase: any
   dio_cache_interceptor: ^4.0.3
+  in_app_purchase_storekit: 0.3.22+1
 
 dev_dependencies:
   flutter_test:

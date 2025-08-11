@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:flutter_inapp_purchase/flutter_inapp_purchase.dart';
-
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import 'package:subscription_demo/helpers/all.dart';
 import 'package:subscription_demo/models/authModel/auth_model.dart';
 import 'package:subscription_demo/services/auth/auth_service.dart';
@@ -180,7 +180,7 @@ class SubscriptionController extends GetxController {
         // "life_time_plan",
       };
 
-      response = await InAppPurchase.instance.queryProductDetails(subscriptionIds);
+      response = await InAppPurchase.instance.queryProductDetails(subscriptionIds).timeout(Duration(seconds: 30));
       printAction("--- response productDetails.length = ${response?.productDetails.length}");
 
       currentPlan = null;
@@ -256,6 +256,10 @@ class SubscriptionController extends GetxController {
           }
 
           if (element.status == PurchaseStatus.error || element.status == PurchaseStatus.canceled) {
+            // utils.showToast(
+            //   message: element.status == PurchaseStatus.canceled ? 'Your purchase has been canceled ${element.productID}' : 'Something went wrong. Please try again later. ${element.productID}',
+            //   isError: true,
+            // );
             printAction("API CALLED 1 - PurchaseStatus.error || PurchaseStatus.canceled");
 
             if (Platform.isIOS) {
@@ -274,9 +278,16 @@ class SubscriptionController extends GetxController {
 
             Loading.dismiss();
           } else if (element.status == PurchaseStatus.pending) {
+            // Loading.show();
+            // utils.showToast(message: 'Your purchase is processing ${element.productID}.');
             printAction("API CALLED 2 - PurchaseStatus.pending");
           } else if (element.status == PurchaseStatus.purchased) {
             printAction("API CALLED 3 - PurchaseStatus.purchased");
+            printAction("--- Is Complete - ${element.pendingCompletePurchase}");
+            // if (!(user.data?.isSubscription == '1' && user.data?.productId == element.productID)) {
+            // utils.showToast(message: 'You have successfully subscribed ${element.productID}.');
+            await Future.delayed(Duration(seconds: 2));
+            // utils.showToast(message: 'Now calling api to confirm with Backend.');
 
             if (!isPurchased) {
               isPurchased = true;
@@ -286,13 +297,13 @@ class SubscriptionController extends GetxController {
                 printAction("API CALLED 6");
 
                 apiRepeatCount = 0;
-                purchasePlan(element);
+                await purchasePlan(element);
               } else {
                 printAction("API CALLED 5");
                 printAction("--- element.productID = ${element.productID}");
                 printAction("jsonDecoded orderId = ${jsonDecode(element.verificationData.localVerificationData)['orderId']}");
 
-                purchaseAndroidPlan(
+                await purchaseAndroidPlan(
                   type: "purchase",
                   productId: element.productID,
                   orderId: jsonDecode(element.verificationData.localVerificationData)['orderId'],
@@ -300,8 +311,14 @@ class SubscriptionController extends GetxController {
                 );
               }
             }
+            Loading.dismiss();
+            // } else {
+            //   printAction("--- completePurchase done on purchased ---");
+            // }
           } else if (element.status == PurchaseStatus.restored) {
             printAction("API CALLED 0 - PurchaseStatus.restored");
+            // if (!(user.data?.isSubscription == '1' && user.data?.productId == element.productID)) {
+            //   utils.showToast(message: 'Successfully restored purchase.');
 
             if (Platform.isAndroid) {
               printAction("-----event.length=${event.length}");
@@ -311,10 +328,14 @@ class SubscriptionController extends GetxController {
                 if (!isRestore) {
                   isRestore = true;
 
-                  restorePurchasePlanAndroid();
+                  await restorePurchasePlanAndroid();
                 }
               }
             }
+            Loading.dismiss();
+            // } else {
+            //   printAction("--- completePurchase done on restored ---");
+            // }
           }
         });
       },
@@ -358,6 +379,7 @@ class SubscriptionController extends GetxController {
         printWarning("----- user.data?.id = ${user.data?.id}");
 
         purchaseParam = PurchaseParam(productDetails: response!.productDetails[i], applicationUserName: user.data?.id);
+        printAction("----- purchaseBottomSheet purchaseParam is not null = ${user.data?.id}");
         printAction("----- purchaseBottomSheet purchaseParam.productDetails.id = ${purchaseParam.productDetails.id}");
         break;
       }
@@ -365,20 +387,32 @@ class SubscriptionController extends GetxController {
 
     try {
       printAction("----- purchaseBottomSheet purchaseParam is null = ${purchaseParam == null}");
+
       if (purchaseParam != null) {
+        // if (Platform.isIOS) {
+        //   // First, check for any pending transactions
+        //   var purchases = await InAppPurchase.instance.purchaseStream.first.timeout(Duration(seconds: 10), onTimeout: () => []);
+        //   printAction("----- Found pending transaction for");
+        //   if (purchases.isNotEmpty) {
+        //     for (var purchase in purchases) {
+        //       if (purchase.productID == planId && purchase.pendingCompletePurchase) {
+        //         printAction("----- Found pending transaction for ${purchase.productID}, completing it first, status = ${purchase.status}");
+        //         await InAppPurchase.instance.completePurchase(purchase);
+        //         printAction("----- Completed pending transaction");
+        //         // Wait a moment for the completion to process
+        //         await Future.delayed(Duration(seconds: 1));
+        //       }
+        //     }
+        //   }
+        //   printAction("----- Found pending transaction for");
+        // }
+
         if (Platform.isIOS) {
-          // First, check for any pending transactions
-          var purchases = await InAppPurchase.instance.purchaseStream.first.timeout(Duration(seconds: 10), onTimeout: () => []);
-          if (purchases.isNotEmpty) {
-            for (var purchase in purchases) {
-              if (purchase.productID == planId && purchase.pendingCompletePurchase) {
-                printAction("----- Found pending transaction for ${purchase.productID}, completing it first, status = ${purchase.status}");
-                await InAppPurchase.instance.completePurchase(purchase);
-                printAction("----- Completed pending transaction");
-                // Wait a moment for the completion to process
-                await Future.delayed(Duration(seconds: 1));
-              }
-            }
+          final SKPaymentQueueWrapper paymentWrapper = SKPaymentQueueWrapper();
+          final List<SKPaymentTransactionWrapper> transactions = await paymentWrapper.transactions();
+          for (final SKPaymentTransactionWrapper transaction in transactions) {
+            printAction("===> ${transaction.payment.productIdentifier}");
+            paymentWrapper.finishTransaction(transaction);
           }
         }
 
@@ -386,6 +420,14 @@ class SubscriptionController extends GetxController {
         printAction("----- buyNonConsumable start");
         await InAppPurchase.instance.buyNonConsumable(purchaseParam: purchaseParam);
         printAction("----- buyNonConsumable done");
+        if (Platform.isIOS) {
+          final SKPaymentQueueWrapper paymentWrapper = SKPaymentQueueWrapper();
+          final List<SKPaymentTransactionWrapper> transactions = await paymentWrapper.transactions();
+          for (final SKPaymentTransactionWrapper transaction in transactions) {
+            printAction("===> ${transaction.payment.productIdentifier}");
+            paymentWrapper.finishTransaction(transaction);
+          }
+        }
       } else {
         Loading.dismiss();
         utils.showToast(message: "Something went wrong; Please try again later.");
@@ -407,20 +449,28 @@ class SubscriptionController extends GetxController {
         if (e.code == 'storekit_duplicate_product_object') {
           // Try to complete any pending transactions
           try {
-            var purchases = await InAppPurchase.instance.purchaseStream.first;
-            if (purchases.isNotEmpty) {
-              for (var purchase in purchases) {
-                if (purchase.productID == planId && purchase.pendingCompletePurchase) {
-                  printAction("----- Found pending transaction for $planId, completing it first");
-                  await InAppPurchase.instance.completePurchase(purchase);
-                  printAction("----- Completed pending transaction");
-                  // After completing, try the purchase again
-                  await Future.delayed(Duration(seconds: 1));
-                  await InAppPurchase.instance.buyNonConsumable(purchaseParam: purchaseParam!);
-                  return;
-                }
+            if (Platform.isIOS) {
+              final SKPaymentQueueWrapper paymentWrapper = SKPaymentQueueWrapper();
+              final List<SKPaymentTransactionWrapper> transactions = await paymentWrapper.transactions();
+              for (final SKPaymentTransactionWrapper transaction in transactions) {
+                printAction("===> ${transaction.payment.productIdentifier}");
+                paymentWrapper.finishTransaction(transaction);
               }
             }
+            // var purchases = await InAppPurchase.instance.purchaseStream.first;
+            // if (purchases.isNotEmpty) {
+            //   for (var purchase in purchases) {
+            //     if (purchase.productID == planId && purchase.pendingCompletePurchase) {
+            //       printAction("----- Found pending transaction for $planId, completing it first");
+            //       await InAppPurchase.instance.completePurchase(purchase);
+            //       printAction("----- Completed pending transaction");
+            //       // After completing, try the purchase again
+            //       await Future.delayed(Duration(seconds: 1));
+            //       await InAppPurchase.instance.buyNonConsumable(purchaseParam: purchaseParam!);
+            //       return;
+            //     }
+            //   }
+            // }
           } catch (e) {
             printError("Error completing pending transaction: $e");
           }
@@ -443,9 +493,10 @@ class SubscriptionController extends GetxController {
     String? productId;
     String? appleTransactionId;
     String? originalTransactionId;
+    Loading.show();
 
     // The below Future.delayed is used to wait for the payment to be processed; sometimes
-    await Future.delayed(const Duration(milliseconds: 2500));
+    await Future.delayed(const Duration(milliseconds: 6500));
 
     printAction("-----> getAvailablePurchases <------");
     var list = await FlutterInappPurchase.instance.getAvailablePurchases();
@@ -457,6 +508,7 @@ class SubscriptionController extends GetxController {
       apiRepeatCount++;
       printAction("----- apiRepeatCount = $apiRepeatCount ------");
       if (apiRepeatCount <= 2) purchasePlan(productItem);
+      Loading.dismiss();
       return;
     }
 
@@ -492,6 +544,7 @@ class SubscriptionController extends GetxController {
         utils.showToast(message: 'Please tap on the restore button after some time.');
         Loading.dismiss();
       }
+      Loading.dismiss();
       return;
     }
 
@@ -518,11 +571,13 @@ class SubscriptionController extends GetxController {
         tempCount.value++;
         if (value.statusCode == 409) {
           utils.showToast(isError: true, message: value.response?.data?['message']);
+          Loading.dismiss();
           return;
         }
         utils.showToast(isError: true, message: value.error.description);
       },
     );
+    Loading.dismiss();
 
     printAction("--- purchasePlan api call end ");
   }
@@ -586,6 +641,11 @@ class SubscriptionController extends GetxController {
     String? originalTransactionId;
 
     printAction("-----> try <------");
+    // if (isFromPurchase) {
+    //   purchaseBottomSheet();
+    //   return;
+    // }
+
     try {
       await FlutterInappPurchase.instance.getAvailablePurchases().timeout(
         Duration(seconds: 30),
@@ -620,6 +680,9 @@ class SubscriptionController extends GetxController {
               printAction("list[i].productId ---condition--->${list[i].productId}");
               printAction("list[i].productId ---transactionId--->${list[i].transactionId}");
               printAction("list[i].productId ---transactionDate--->${list[i].transactionDate}");
+              // printAction("list[i].productId ---transactionReceipt--->");
+              // printAction("list[i].productId ---transactionReceipt--->${list[i].transactionReceipt}");
+              // printAction("list[i].productId ---transactionReceipt--->");
 
               if (list[i].originalTransactionIdentifierIOS != null && list[i].originalTransactionIdentifierIOS != "") {
                 printAction("----- if if if if if");
