@@ -691,7 +691,7 @@ class SubscriptionController extends GetxController {
               printAction("list[i].productId ---transactionReceipt--->${list[i].transactionReceipt}");
               printAction("list[i].productId ---transactionReceipt--->");
 
-              if (list[i].originalTransactionIdentifierIOS != null && list[i].originalTransactionIdentifierIOS != "") {
+              if (!utils.isValueEmpty(list[i].originalTransactionIdentifierIOS) && !utils.isValueEmpty(list[i].originalTransactionIdentifierIOS)) {
                 printAction("----- if if if if if");
                 originalTransactionId = list[i].originalTransactionIdentifierIOS;
                 appleTransactionId = list[i].transactionId;
@@ -807,9 +807,10 @@ class SubscriptionController extends GetxController {
               printAction("list[i].productId ---condition--->${list[i].productId}");
               printAction("list[i].productId ---transactionId--->${list[i].purchaseToken}");
 
-              if (list[i].purchaseToken != null && list[i].purchaseToken != "") {
+              if (!utils.isValueEmpty(list[i].purchaseToken) && !utils.isValueEmpty(list[i].purchaseToken)) {
                 purchaseToken = list[i].purchaseToken;
                 productId = list[i].productId;
+                break;
               }
             }
 
@@ -817,6 +818,7 @@ class SubscriptionController extends GetxController {
               await getIt<SubscriptionService>()
                   .androidPlanRestoreApi(
                 purchaseToken: purchaseToken ?? '-',
+                productId: productId ?? '-',
               )
                   .handler(
                 null,

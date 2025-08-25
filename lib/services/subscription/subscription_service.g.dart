@@ -69,12 +69,17 @@ class _SubscriptionService implements SubscriptionService {
   }
 
   @override
-  Future<AuthModel> androidPlanRestoreApi(
-      {required String purchaseToken}) async {
+  Future<AuthModel> androidPlanRestoreApi({
+    required String purchaseToken,
+    required String productId,
+  }) async {
     final _extra = <String, dynamic>{};
     final queryParameters = <String, dynamic>{};
     final _headers = <String, dynamic>{};
-    final _data = {'purchaseToken': purchaseToken};
+    final _data = {
+      'purchaseToken': purchaseToken,
+      'productId': productId,
+    };
     final _options = _setStreamType<AuthModel>(Options(
       method: 'POST',
       headers: _headers,

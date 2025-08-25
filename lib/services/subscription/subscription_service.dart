@@ -25,6 +25,7 @@ abstract class SubscriptionService {
   @POST(EndPoints.inapppurchaseAndroidPlanRestore)
   Future<AuthModel> androidPlanRestoreApi({
     @Field() required String purchaseToken,
+    @Field() required String productId,
   });
 
   @POST(EndPoints.inapppurchaseApplePlanPurchase)
